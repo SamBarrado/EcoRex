@@ -1,0 +1,19 @@
+{
+  "name": "ecorex-web",
+  "private": true,
+  "type": "module",
+  "description": "Web pública de Ecorex (estática, Cloudflare Pages)",
+  "scripts": {
+    "dev": "npm run build && npx wrangler pages dev dist --port 8790",
+    "video": "node tools/video/render.mjs",
+    "deploy": "wrangler deploy",
+    "build": "rm -rf dist && mkdir dist && cp -R index.html styles.css main.js _headers robots.txt sitemap.xml assets dist/ && find dist -name \".*\" -type f -delete",
+    "preview": "wrangler dev"
+  },
+  "devDependencies": {
+    "ffmpeg-static": "^5.2.0",
+    "playwright-core": "^1.49.0",
+    "sharp": "^0.33.5",
+    "wrangler": "^4.164.0"
+  }
+}
