@@ -200,19 +200,17 @@ a:hover { color: #c3ee73; }
 .stage.on-emblem .phone { opacity: 0; }
 .phone { transition: opacity 0.45s ease; }
 
-.rarity { margin-top: clamp(4rem, 9vw, 7rem); }
-.rarity h3 { font-size: clamp(2rem, 4vw, 3rem); }
-.bar { display: flex; gap: 4px; height: 1rem; }
-.bar span { flex: var(--w) 1 0; min-width: 6px; background: var(--c); border-radius: 2px; }
-.r1 { --c: #8a9a86; }
-.r2 { --c: var(--lime); }
-.r3 { --c: #4aa3ff; }
-.r4 { --c: #b779e6; }
-.r5 { --c: var(--ember); }
-.legend { list-style: none; margin: 1.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
-.legend li { border-top: 3px solid var(--c); padding-top: 0.6rem; }
-.r-pct { display: block; font: 700 clamp(1.7rem, 4vw, 2.6rem)/1 var(--display); color: var(--c); }
-.r-name { display: block; font-size: 0.98rem; line-height: 1.3; color: var(--bone-dim); margin-top: 0.2rem; }
+
+/* Instalar */
+.install { background: var(--moss-950); }
+.install-grid { display: grid; grid-template-columns: 15rem repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 3rem); align-items: start; }
+.qr { background: var(--moss-850); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem; text-align: center; }
+.qr img { width: 100%; height: auto; border-radius: 6px; image-rendering: pixelated; }
+.qr p { margin: 0.9rem auto 1.1rem; font-size: 1rem; color: var(--bone-dim); }
+.os h3 { font-size: clamp(1.8rem, 3vw, 2.4rem); margin-bottom: 1rem; }
+.os ol { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.os li { counter-increment: s; position: relative; padding-left: 3rem; min-height: 2.2rem; }
+.os li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border-radius: 50%; background: var(--moss-800); border: 2px solid var(--brass); font: 700 1.2rem/1 var(--display); color: var(--brass); }
 
 /* FAQ */
 .faq { background: var(--moss-900); }
@@ -241,6 +239,8 @@ details p { color: var(--bone-dim); padding-right: 2rem; margin-bottom: 1.3rem; 
   .nav { display: none; }
   .top .btn { margin-left: auto; }
   .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .install-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qr { grid-column: 1 / -1; justify-self: start; width: 15rem; }
   .viewer { grid-template-columns: minmax(0, 1fr); }
   .viewer-side { order: -1; min-width: 0; }
   .species { grid-auto-flow: column; grid-auto-columns: 14.5rem; overflow-x: auto; padding-bottom: 0.6rem; scroll-snap-type: x proximity; }
@@ -262,9 +262,9 @@ details p { color: var(--bone-dim); padding-right: 2rem; margin-bottom: 1.3rem; 
 }
 @media (max-width: 34rem) {
   .pairs { grid-template-columns: 1fr; }
+  .install-grid { grid-template-columns: 1fr; }
   .versus { display: none; }
   .pair { gap: 1.25rem; }
-  .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .actions .btn { flex: 1 1 100%; }
   .foot-links { margin-left: 0 !important; }
 }

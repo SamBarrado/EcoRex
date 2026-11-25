@@ -31,7 +31,6 @@ Datos básicos:
 
 - Percibir: abrir un sobre gasta 1 de energía. Se empieza con 3 y se recupera 1 cada 4 horas; el máximo sube con el nivel (+1 en el nivel 5 y +1 en el nivel 30).
 - Descubrir: cada carta muestra el dinosaurio, el Fractae que lleva dentro, su fase y su rareza. La rareza se sortea en cada captura.
-- Rarezas y probabilidad: Común 55 %, Poco común 27 %, Rara 12 %, Épica 5 %, Legendaria 1 %.
 - Coleccionar: el EcoDex es el álbum que registra cada especie y fase descubiertas.
 - Fusionar: cinco cartas Balance de la misma especie se funden en el Altar de Fusión y dan su carta Exceso. Fusionar no gasta energía.
 - Subir de nivel: solo da experiencia lo nuevo (una especie o fase que no se tenía, una fusión, una especie completa). Hay tres misiones diarias y un bonus por cumplir las tres. El nivel máximo es el 50.
