@@ -145,7 +145,7 @@ a:hover { color: #c3ee73; }
 /* Visor de fases */
 .phases { background: var(--moss-950); }
 .viewer > * { min-width: 0; }
-.viewer { --accent: var(--ember); display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: clamp(1.5rem, 4vw, 3rem); align-items: start; }
+.viewer { --accent: var(--ember); display: grid; grid-template-columns: minmax(0, 1fr); max-width: 56rem; margin-inline: auto; }
 .frame {
   position: relative; aspect-ratio: 3 / 2; border-radius: 14px; overflow: hidden; background: #000;
   box-shadow: 0 0 0 2px var(--brass), 0 0 0 7px var(--moss-950), 0 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent), 0 24px 80px color-mix(in srgb, var(--accent) 24%, transparent);
@@ -168,17 +168,6 @@ a:hover { color: #c3ee73; }
 .phase-gloss { font: 500 1.2rem/1.45 var(--text); color: var(--bone); margin-bottom: 0.9rem; }
 .phase-lore { font-style: italic; color: var(--bone-dim); border-left: 3px solid var(--accent); padding-left: 1rem; margin: 0; }
 
-.side-title { font: 600 1.25rem/1 var(--display); letter-spacing: 0.03em; color: var(--bone-dim); margin-bottom: 0.8rem; }
-.species { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-.species button {
-  width: 100%; display: grid; grid-template-columns: 4.6rem 1fr; gap: 0.8rem; align-items: center; text-align: left; cursor: pointer;
-  padding: 0.45rem; border-radius: 8px; background: var(--moss-850); border: 1px solid var(--line); border-left: 4px solid transparent; color: var(--bone); font: inherit; transition: background 0.2s, border-color 0.2s;
-}
-.species button:hover { background: var(--moss-800); }
-.species button[aria-pressed="true"] { background: var(--moss-800); border-left-color: var(--sp, var(--ember)); }
-.species img { width: 4.6rem; height: 3.1rem; object-fit: cover; border-radius: 5px; }
-.species .nm { display: block; font: 700 1.2rem/1.1 var(--display); letter-spacing: 0.01em; }
-.species .fr { display: block; font-size: 0.88rem; color: var(--bone-dim); line-height: 1.3; }
 
 /* Cómo se juega */
 .how { background: linear-gradient(180deg, var(--moss-950), var(--moss-900)); }
@@ -241,10 +230,6 @@ details p { color: var(--bone-dim); padding-right: 2rem; margin-bottom: 1.3rem; 
   .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .install-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .qr { grid-column: 1 / -1; justify-self: start; width: 15rem; }
-  .viewer { grid-template-columns: minmax(0, 1fr); }
-  .viewer-side { order: -1; min-width: 0; }
-  .species { grid-auto-flow: column; grid-auto-columns: 14.5rem; overflow-x: auto; padding-bottom: 0.6rem; scroll-snap-type: x proximity; }
-  .species li { scroll-snap-align: start; }
 }
 @media (max-width: 52rem) {
   body { font-size: 1.0625rem; }

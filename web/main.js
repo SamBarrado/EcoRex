@@ -19,53 +19,12 @@
         eco: "En su extremo, el Rex de Fuego ya no contiene su propia rabia: arde desde dentro hasta que su cuerpo, incapaz de sostener tanto fuego, comienza a fracturarse.",
       },
     },
-    {
-      slug: "triceratops-umbra", name: "Tricera de las Lágrimas", latin: "Triceratops umbra", fractae: "Tristeza", color: "#4aa3ff",
-      lore: {
-        balance: "Cada lágrima que cae de su gorguera es un recuerdo que el mundo se niega a soltar.",
-        exceso: "La gorguera de la Tricera de las Lágrimas ya no gotea: llora sin pausa, un duelo que se derrama sobre cada paso que da.",
-        eco: "En su extremo, la Tricera de las Lágrimas se hunde en un duelo tan profundo que ya no puede sostenerse a sí misma: cede su forma entera a su propio dolor.",
-      },
-    },
-    {
-      slug: "ceratosaurus-pavonius", name: "Colmillo del Abismo", latin: "Ceratosaurus pavonius", fractae: "Miedo", color: "#9a5fd6",
-      lore: {
-        balance: "En las grietas más oscuras del Mundo Primario, donde ni la luz llega, el Colmillo del Abismo acecha: la encarnación viva del miedo que paraliza, del terror que hiela la sangre antes de que las fauces cierren.",
-        exceso: "El Colmillo del Abismo ya no espera en las sombras: caza el terror mismo, y cada presa que toca queda paralizada mucho antes de que sus fauces lleguen.",
-        eco: "En su extremo, el Colmillo del Abismo es devorado por su propio pánico hasta la disolución total: el instante final antes de desaparecer, cediendo ante el vacío que él mismo encarna.",
-      },
-    },
-    {
-      slug: "telmatosaurus-mirus", name: "Destello del Pantano", latin: "Telmatosaurus mirus", fractae: "Sorpresa", color: "#f39a2e",
-      lore: {
-        balance: "Nadie ve venir al Destello del Pantano; solo el reflejo dorado en el agua delata que el asombro ya está sobre ti.",
-        exceso: "El brillo del Destello del Pantano se vuelve tan intenso que ilumina la ciénaga entera, un segundo de asombro puro antes de que todo vuelva a la oscuridad.",
-        eco: "En su extremo, el Destello del Pantano queda atrapado en su propio asombro: congelado a mitad de un movimiento que nunca llegará a completarse.",
-      },
-    },
-    {
-      slug: "euoplocephalus-nauseabundus", name: "Coraza Pútrida", latin: "Euoplocephalus nauseabundus", fractae: "Asco", color: "#a7c43a",
-      lore: {
-        balance: "Donde el Asco se encarnó, ni la piedra escapa a la corrupción: el Euoplocephalus nauseabundus purifica por descomposición, convirtiendo la fortaleza en fastidio.",
-        exceso: "La Coraza Pútrida ya no se limita a corromper lo que toca: su propio caparazón se pudre a la vista, y aun así avanza, indiferente a su propia ruina.",
-        eco: "En su extremo, la Coraza Pútrida es corroída por su propio rechazo: se descompone en tiempo real, consumida por aquello que ella misma repudia.",
-      },
-    },
-    {
-      slug: "huayangosaurus-inquisitus", name: "Hustor de Umbra", latin: "Huayangosaurus inquisitus", fractae: "Curiosidad", color: "#b779e6",
-      lore: {
-        balance: "En los confines del olvido, donde la verdad aguarda sin ser nombrada, el Hustor camina—sus cristales lila cantan preguntas que las piedras nunca responderán.",
-        exceso: "Los cristales del Hustor de Umbra brillan con una intensidad casi dolorosa, cada pregunta sin respuesta alimentando un hambre de saber que ya no puede saciar.",
-        eco: "En su extremo, el Hustor de Umbra es disuelto por su propia obsesión de comprender: fragmentado en incontables piezas que siguen buscando respuestas por separado.",
-      },
-    },
   ];
   const PHASES = ["balance", "exceso", "eco"];
   const PHASE_LABEL = { balance: "Balance", exceso: "Exceso", eco: "Eco" };
 
   const viewer = document.getElementById("viewer");
   if (viewer) {
-    const list = viewer.querySelector(".species");
     const tabs = [...viewer.querySelectorAll('[role="tab"]')];
     const shots = {
       balance: viewer.querySelector(".shot-balance"),
@@ -95,16 +54,6 @@
       }
       gloss.textContent = PHASE_GLOSS[phase];
       lore.textContent = `«${current.lore[phase]}»`;
-      for (const b of list.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.slug === current.slug);
-    }
-
-    for (const s of SPECIES) {
-      const li = document.createElement("li");
-      li.innerHTML = `<button type="button" data-slug="${s.slug}" aria-pressed="false" style="--sp:${s.color}">
-        <img src="assets/species/${s.slug}/balance.webp" alt="" width="1536" height="1024" loading="lazy">
-        <span><span class="nm">${s.name}</span><span class="fr">${s.latin}<br>Fractae ${s.fractae}</span></span></button>`;
-      li.firstElementChild.addEventListener("click", () => { stopAuto(); current = s; phase = "balance"; render(); });
-      list.append(li);
     }
 
     tabs.forEach((t, i) => {
