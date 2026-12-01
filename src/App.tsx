@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration } from "react-router-dom";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import UsernameSetupPage from "./pages/UsernameSetupPage";
@@ -33,6 +33,9 @@ function Shell() {
               <OnboardingProvider>
                 <Atmosphere />
                 <Outlet />
+                {/* The window scrolls, and it outlives route changes: without this a new screen
+                    opens wherever the previous one was. */}
+                <ScrollRestoration />
                 <BottomNav />
                 <LevelHud />
                 <NotificationBell />
