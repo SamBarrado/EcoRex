@@ -146,14 +146,42 @@ describe("CardScene swipe up", () => {
     return { perspective: screen.getByTestId("card-perspective"), onCommitUp };
   }
 
-  it("shows the swipe-up hint only after the card is uncovered", async () => {
+  it("shows the add-to-EcoDex button only after the card is uncovered", async () => {
     vi.useFakeTimers();
     render(<CardScene {...baseProps} onCommitUp={vi.fn()} />);
-    expect(screen.queryByText(/desliza hacia arriba/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Añadir al EcoDex" })).not.toBeInTheDocument();
 
     await advance(REVEAL_MS);
 
-    expect(screen.getByText(/desliza hacia arriba/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Añadir al EcoDex" })).toBeInTheDocument();
+  });
+
+  it("puts the button below the card, within reach of the thumb", async () => {
+    const { perspective } = await revealedWithCommit();
+
+    const button = screen.getByRole("button", { name: "Añadir al EcoDex" });
+
+    expect(perspective.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("keeps room for the button during the reveal, so the card doesn't jump when it appears", () => {
+    vi.useFakeTimers();
+    render(<CardScene {...baseProps} onCommitUp={vi.fn()} />);
+
+    expect(document.querySelector(".reveal-card-commit")).toBeInTheDocument();
+  });
+
+  it("commits with a single press of the button, after the same fly-away", async () => {
+    const { onCommitUp } = await revealedWithCommit();
+
+    fireEvent.click(screen.getByRole("button", { name: "Añadir al EcoDex" }));
+    expect(onCommitUp).not.toHaveBeenCalled();
+    // It leaves the screen at once, so it can't be pressed twice.
+    expect(screen.queryByRole("button", { name: "Añadir al EcoDex" })).not.toBeInTheDocument();
+
+    await advance(400);
+
+    expect(onCommitUp).toHaveBeenCalledTimes(1);
   });
 
   it("calls onCommitUp after a long swipe up and the fly-away animation", async () => {

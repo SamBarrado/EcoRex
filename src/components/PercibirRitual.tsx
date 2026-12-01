@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CardScene } from "./card/CardScene";
+import { PackCracks } from "./PackCracks";
 import { XpToast } from "./XpToast";
 import { LevelUpScreen } from "./LevelUpScreen";
 import { streakRewardNote } from "../lib/streak";
@@ -15,15 +16,19 @@ import { formatEnergyCountdown } from "../lib/energy";
 import { RARITY_GLOW } from "../lib/rarityGlow";
 
 const PHASE = "balance";
-const DRAG_COMMIT_PROGRESS = 0.96;
+// Opening the pack takes taps anywhere on it, not a gesture: a six-year-old
+// couldn't manage the old left-to-right swipe along the seam.
+const TAPS_TO_OPEN = 3;
+// Taps closer than this count as one, so every crack gets seen.
+const MIN_TAP_GAP_MS = 250;
+const TAP_SFX_VOLUME = 0.35;
 const RITUAL_ANIM_MS = 1800;
 const REVEAL_TITLE_VISIBLE_MS = 2000;
 const MAX_SOUND_MS = 3000;
 const SFX_TEAR = "/sounds/sfx-tear.mp3";
 const SFX_WHOOSH = "/sounds/sfx-whoosh.mp3";
 
-// sobre.png is a 1024x1536 pack; the seal crease sits where the crimped top
-// flap widens into the pack body, roughly 9% down from the top edge.
+// sobre.png is a 1024x1536 pack.
 // Sized to match CardScene's fixed 300px design width (see CardScene.tsx
 // CARD_NATURAL_WIDTH) so the pack and the revealed card read as the same
 // physical object at the same screen size, minus the .page's 1rem side gutters.
@@ -32,7 +37,6 @@ const PACK_MAX_WIDTH = 300;
 const PACK_SIDE_GUTTER_PX = 32;
 const PEEK_SCALE = 1.55;
 const PEEK_TRANSLATE_RATIO = 0.05;
-const SEAM_FRACTION = 0.09;
 
 function vibrate(pattern: number | number[]) {
   // Vibration API has no support in iOS Safari (native or installed PWA) —
@@ -63,8 +67,10 @@ function safePlay(audio: HTMLAudioElement) {
   }
 }
 
-function playOnce(url: string) {
-  safePlay(new Audio(url)).catch(() => {});
+function playOnce(url: string, volume = 1) {
+  const audio = new Audio(url);
+  audio.volume = volume;
+  safePlay(audio).catch(() => {});
 }
 
 type RitualPhase = "sealed" | "opening" | "revealed";
@@ -87,8 +93,8 @@ export function PercibirRitual({ species, discoverFn, onUnauthorized, energyRese
   const { check: checkOnboarding } = useOnboarding();
   const [showRevealTitle, setShowRevealTitle] = useState(false);
   const [phase, setPhase] = useState<RitualPhase>("sealed");
-  const [peeking, setPeeking] = useState(false);
-  const [dragProgress, setDragProgress] = useState(0);
+  const [taps, setTaps] = useState(0);
+  const peeking = taps > 0;
   const [result, setResult] = useState<
     (DiscoverResult & { fractaeChildName?: string; fractaeIconUrl?: string }) | null
   >(null);
@@ -97,14 +103,13 @@ export function PercibirRitual({ species, discoverFn, onUnauthorized, energyRese
   const [error, setError] = useState<string | null>(null);
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
 
-  const draggingRef = useRef(false);
-  const committedRef = useRef(false);
-  const lastVibrateStepRef = useRef(0);
+  // Mirrors `taps` so that two events in the same frame can't both count.
+  const tapsRef = useRef(0);
+  const lastTapAtRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const speciesAudioRef = useRef<HTMLAudioElement | null>(null);
   const soundTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Full-bleed immersive screen: prevent iOS Safari's rubber-band scroll
@@ -117,22 +122,6 @@ export function PercibirRitual({ species, discoverFn, onUnauthorized, energyRese
       showNav();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    // iOS Safari treats a touch starting near the left edge as its
-    // system "swipe right to go back" gesture, hijacking it before our own
-    // drag-to-open / card-rotate handlers ever see it. Blocking the default
-    // on that initial touch (Safari only checks this at touchstart) keeps
-    // the whole ritual's rightward gestures ours.
-    const EDGE_ZONE_PX = 24;
-    function blockEdgeSwipeBack(e: TouchEvent) {
-      if (e.touches[0]?.clientX <= EDGE_ZONE_PX && e.cancelable) {
-        e.preventDefault();
-      }
-    }
-    document.addEventListener("touchstart", blockEdgeSwipeBack, { passive: false });
-    return () => document.removeEventListener("touchstart", blockEdgeSwipeBack);
   }, []);
 
   useEffect(() => {
@@ -162,8 +151,6 @@ export function PercibirRitual({ species, discoverFn, onUnauthorized, energyRese
   const packHeight = packWidth * PACK_ASPECT;
   const packTop = (stageSize.height - packHeight) / 2;
   const peekTranslate = stageSize.height * PEEK_TRANSLATE_RATIO;
-  const peekHeight = packHeight * PEEK_SCALE;
-  const seamTop = packTop + peekTranslate + peekHeight * SEAM_FRACTION;
 
   function stopSpeciesSound() {
     if (soundTimeoutRef.current !== null) {
@@ -177,8 +164,12 @@ export function PercibirRitual({ species, discoverFn, onUnauthorized, energyRese
     }
   }
 
+  function updateTaps(next: number) {
+    tapsRef.current = next;
+    setTaps(next);
+  }
+
   function commitOpen() {
-    if (!species.length) return;
     setError(null);
     setPhase("opening");
     playOnce(SFX_TEAR);
@@ -214,7 +205,7 @@ export function PercibirRitual({ species, discoverFn, onUnauthorized, energyRese
       .catch((err) => {
         if (controller.signal.aborted) return;
         setPhase("sealed");
-        setDragProgress(0);
+        updateTaps(0);
         showNav();
         if (err instanceof ApiError && err.status === 401) {
           onUnauthorized();
@@ -228,63 +219,29 @@ export function PercibirRitual({ species, discoverFn, onUnauthorized, energyRese
       });
   }
 
-  function handleTapEnvelope() {
-    // Tapping the pack again while it is brought close puts it back (nothing
-    // is spent until the seam is torn), and the nav returns with it.
-    if (phase === "sealed" && peeking && !draggingRef.current && !committedRef.current) {
-      vibrate(10);
-      setPeeking(false);
-      setDragProgress(0);
-      showNav();
+  function handleTapPack() {
+    if (phase !== "sealed" || !species.length || energyDepleted || tapsRef.current >= TAPS_TO_OPEN) return;
+    const now = Date.now();
+    if (tapsRef.current > 0 && now - lastTapAtRef.current < MIN_TAP_GAP_MS) return;
+    lastTapAtRef.current = now;
+
+    const next = tapsRef.current + 1;
+    updateTaps(next);
+    if (next === 1) hideNav();
+    if (next < TAPS_TO_OPEN) {
+      vibrate(25);
+      playOnce(SFX_TEAR, TAP_SFX_VOLUME);
       return;
     }
-    if (phase !== "sealed" || peeking || !species.length || energyDepleted) return;
-    vibrate(15);
-    hideNav();
-    setPeeking(true);
+    // Nothing is spent until this last tap.
+    vibrate([20, 30, 40]);
+    commitOpen();
   }
 
-  function progressFromClientX(clientX: number) {
-    const track = trackRef.current;
-    if (!track) return 0;
-    const rect = track.getBoundingClientRect();
-    if (rect.width === 0) return 0;
-    return Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-  }
-
-  function handleDragStart(clientX: number) {
-    if (phase !== "sealed" || !peeking) return;
-    draggingRef.current = true;
-    committedRef.current = false;
-    lastVibrateStepRef.current = 0;
-    // The handle jumps straight to the touch point, like grabbing the seam
-    // of a real pack wherever your finger lands, then tracks it 1:1.
-    setDragProgress(progressFromClientX(clientX));
-  }
-
-  function handleDragMove(clientX: number) {
-    if (!draggingRef.current) return;
-    const nextProgress = progressFromClientX(clientX);
-    setDragProgress(nextProgress);
-
-    const step = Math.floor(nextProgress * 10);
-    if (step > lastVibrateStepRef.current) {
-      lastVibrateStepRef.current = step;
-      vibrate(8);
-    }
-
-    if (!committedRef.current && nextProgress >= DRAG_COMMIT_PROGRESS) {
-      committedRef.current = true;
-      vibrate([20, 30, 40]);
-      commitOpen();
-    }
-  }
-
-  function handleDragEnd() {
-    draggingRef.current = false;
-    if (!committedRef.current) {
-      setDragProgress(0);
-    }
+  function handlePutAway() {
+    vibrate(10);
+    updateTaps(0);
+    showNav();
   }
 
   function handleReset() {
@@ -294,8 +251,7 @@ export function PercibirRitual({ species, discoverFn, onUnauthorized, energyRese
     setLevelUpInfo(null);
     setError(null);
     setPhase("sealed");
-    setPeeking(false);
-    setDragProgress(0);
+    updateTaps(0);
     showNav();
   }
 
@@ -346,9 +302,29 @@ export function PercibirRitual({ species, discoverFn, onUnauthorized, energyRese
   function handleRetry() {
     setError(null);
     setPhase("sealed");
-    setPeeking(false);
-    setDragProgress(0);
+    updateTaps(0);
   }
+
+  const tapsLeft = TAPS_TO_OPEN - taps;
+  const packLabel =
+    taps === 0
+      ? `Abrir sobre: toca ${TAPS_TO_OPEN} veces`
+      : phase === "opening"
+        ? "Abriendo el sobre"
+        : `Abrir sobre: ${tapsLeft === 1 ? "falta 1 toque" : `faltan ${tapsLeft} toques`}`;
+  const hint = !species.length
+    ? "Cargando..."
+    : energyDepleted && phase !== "opening"
+      ? `Sin energía · +1 en ${formatEnergyCountdown(energyResetAt!)}`
+      : taps === 0
+        ? "Toca el sobre para abrirlo"
+        : phase === "opening"
+          ? "Percibiendo..."
+          : tapsLeft === 1
+            ? "¡Una más!"
+            : "¡Toca otra vez!";
+  // Alternating class names restart the shake on every tap.
+  const packState = phase === "opening" ? " is-opening" : taps > 0 ? ` is-hit-${taps}` : "";
 
   return (
     <div className="percibir-ritual">
@@ -398,62 +374,43 @@ export function PercibirRitual({ species, discoverFn, onUnauthorized, energyRese
         <div className="envelope-stage" ref={stageRef}>
           {stageSize.width > 0 && (
             <>
-              <img
-                src="/cards/sobre.webp"
-                alt="Sobre de cartas Ecorex"
-                className="envelope-pack-img"
+              <button
+                type="button"
+                className="envelope-pack"
                 data-testid="envelope-pack"
-                onClick={handleTapEnvelope}
-                draggable={false}
+                aria-label={packLabel}
+                disabled={!species.length || energyDepleted}
+                onClick={handleTapPack}
                 style={{
                   width: packWidth,
+                  height: packHeight,
                   top: packTop,
                   marginLeft: -packWidth / 2,
-                  opacity: energyDepleted ? 0.5 : 1,
                   transform: peeking
                     ? `translateY(${peekTranslate}px) scale(${PEEK_SCALE})`
                     : "translateY(0) scale(1)",
                 }}
-              />
+              >
+                <span className={`envelope-pack-body${packState}`}>
+                  <img src="/cards/sobre.webp" alt="" className="envelope-pack-img" draggable={false} />
+                  <PackCracks taps={taps} />
+                </span>
+              </button>
 
-              <p className="envelope-hint envelope-hint-top">
-                {!species.length
-                  ? "Cargando..."
-                  : energyDepleted
-                    ? `Sin energía · +1 en ${formatEnergyCountdown(energyResetAt!)}`
-                    : !peeking
-                      ? "Toca el sobre para abrirlo"
-                      : phase === "opening"
-                        ? "Percibiendo..."
-                        : "Desliza de izquierda a derecha para abrir · toca el sobre para guardarlo"}
+              <p className="envelope-hint envelope-hint-top" aria-live="polite">
+                {hint}
               </p>
 
-              {peeking && (
-                <div
-                  ref={trackRef}
-                  className="envelope-drag-track"
-                  data-testid="envelope-drag-line"
-                  style={{ top: seamTop, opacity: phase === "opening" ? 0 : 1 }}
-                  onPointerDown={(e) => handleDragStart(e.clientX)}
-                  onPointerMove={(e) => {
-                    if (draggingRef.current) handleDragMove(e.clientX);
-                  }}
-                  onPointerUp={handleDragEnd}
-                  onPointerCancel={handleDragEnd}
-                  onTouchStart={(e) => handleDragStart(e.touches[0].clientX)}
-                  onTouchMove={(e) => handleDragMove(e.touches[0].clientX)}
-                  onTouchEnd={handleDragEnd}
-                  onTouchCancel={handleDragEnd}
-                >
-                  <div className="envelope-drag-line">
-                    <div className="envelope-drag-line-fill" style={{ width: `${dragProgress * 100}%` }} />
+              {peeking && phase === "sealed" && (
+                <div className="envelope-footer">
+                  <div className="envelope-dots" aria-hidden="true">
+                    {Array.from({ length: TAPS_TO_OPEN }, (_, i) => (
+                      <span key={i} className={`envelope-dot${i < taps ? " is-on" : ""}`} />
+                    ))}
                   </div>
-                  <div
-                    className={`envelope-drag-handle${dragProgress === 0 ? " envelope-drag-handle-pulse" : ""}`}
-                    style={{ left: `${dragProgress * 100}%` }}
-                  >
-                    ↔
-                  </div>
+                  <button type="button" className="btn-secondary envelope-put-away" onClick={handlePutAway}>
+                    Guardar sobre
+                  </button>
                 </div>
               )}
             </>

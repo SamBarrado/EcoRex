@@ -1490,29 +1490,37 @@ body.card-preview-open .notif-bell-wrap {
   }
 }
 
-.reveal-card-commit-hint {
+/* Abajo, al alcance del pulgar. El hueco ocupa lo mismo con y sin botón. */
+.reveal-card-commit {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0 auto 1rem;
-  color: #f2f6f3;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 999px;
-  box-shadow: none;
-  padding: 0.6rem 1.1rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  animation: reveal-card-hint-in 250ms ease-out;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  margin-top: auto;
 }
 
-.reveal-card-commit-hint span {
-  font-size: 1.1rem;
-  line-height: 1;
-  animation: reveal-card-hint-bounce 1.4s ease-in-out infinite;
+/* Grande a propósito: lo tiene que acertar un niño. */
+.reveal-card-commit button {
+  width: 100%;
+  max-width: 320px;
+  min-height: 56px;
+  font-size: 1.15rem;
+  animation: reveal-card-commit-in 250ms ease-out;
 }
 
-@keyframes reveal-card-hint-in {
+/* En Percibir la escena llena la pantalla: la carta centrada en el hueco libre y
+   el botón pegado abajo. En móviles bajos la carta encoge para que quepa todo
+   sin tener que desplazar. */
+.percibir-overlay .card-scene {
+  flex: 1 0 auto;
+}
+
+.percibir-overlay .card-stage {
+  max-width: min(300px, calc((100dvh - 290px - env(safe-area-inset-bottom)) / 1.5));
+  margin-top: auto;
+}
+
+@keyframes reveal-card-commit-in {
   from {
     opacity: 0;
     transform: translateY(6px);
@@ -1523,19 +1531,8 @@ body.card-preview-open .notif-bell-wrap {
   }
 }
 
-@keyframes reveal-card-hint-bounce {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .reveal-card-commit-hint,
-  .reveal-card-commit-hint span {
+  .reveal-card-commit button {
     animation: none;
   }
 }
@@ -1590,21 +1587,204 @@ body.card-preview-open .notif-bell-wrap {
   overflow: hidden;
 }
 
-.envelope-pack-img {
+/* El sobre entero es el botón: tres toques en cualquier punto lo rompen. */
+.envelope-pack {
   position: absolute;
   left: 50%;
-  height: auto;
   display: block;
+  padding: 0;
+  background: none;
+  border-radius: 14px;
+  box-shadow: none;
   transform-origin: top center;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
   transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
-  cursor: pointer;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
+.envelope-pack:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Foco de teclado: un halo que sigue la silueta (ampliado, un contorno
+   rectangular se salía de la pantalla y quedaba en una raya suelta). */
+.envelope-pack:focus-visible {
+  outline: none;
+}
+
+.envelope-pack:focus-visible .envelope-pack-img {
+  filter: drop-shadow(0 0 3px #7fe0a0) drop-shadow(0 0 12px #7fe0a0);
+}
+
+.envelope-pack-body {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.envelope-pack-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+  pointer-events: none;
+}
+
+.envelope-pack-body.is-hit-1 {
+  animation: envelope-shake-1 380ms ease-out;
+}
+
+.envelope-pack-body.is-hit-2 {
+  animation: envelope-shake-2 420ms ease-out;
+}
+
+/* Mientras se abre: tiembla cada vez más y se llena de luz. */
+.envelope-pack-body.is-opening {
+  animation: envelope-burst 1.8s ease-in forwards;
+}
+
+.envelope-cracks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.envelope-cracks path {
+  stroke-dasharray: 1;
+  animation: envelope-crack-draw 260ms ease-out both;
+}
+
+.envelope-crack-glow {
+  stroke: #7dffa8;
+  stroke-width: 3.2;
+  opacity: 0.55;
+  filter: blur(1.4px);
+}
+
+.envelope-crack-core {
+  stroke: #f6fff2;
+  stroke-width: 0.8;
+}
+
+.envelope-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.envelope-dots {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(6, 18, 10, 0.75);
+}
+
+.envelope-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px rgba(207, 232, 214, 0.7);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.envelope-dot.is-on {
+  background: #7dffa8;
+  box-shadow: 0 0 12px rgba(125, 255, 168, 0.8);
+  transform: scale(1.15);
+}
+
+/* Se apoya sobre el arte del sobre: necesita fondo propio para leerse. */
+.envelope-put-away {
+  min-height: 44px;
+  background: rgba(6, 18, 10, 0.75);
+}
+
+@keyframes envelope-crack-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes envelope-shake-1 {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-7px) rotate(-1.6deg);
+  }
+  45% {
+    transform: translateX(6px) rotate(1.3deg);
+  }
+  70% {
+    transform: translateX(-3px) rotate(-0.6deg);
+  }
+}
+
+@keyframes envelope-shake-2 {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(10px) rotate(2.2deg);
+  }
+  45% {
+    transform: translateX(-9px) rotate(-1.9deg);
+  }
+  70% {
+    transform: translateX(5px) rotate(1deg);
+  }
+}
+
+@keyframes envelope-burst {
+  0% {
+    transform: none;
+    filter: none;
+  }
+  15% {
+    transform: translateX(-8px) rotate(-2deg);
+  }
+  30% {
+    transform: translateX(8px) rotate(2deg);
+  }
+  45% {
+    transform: translateX(-10px) rotate(-2.4deg);
+  }
+  60% {
+    transform: translateX(10px) rotate(2.4deg);
+    filter: brightness(1.5);
+  }
+  75% {
+    transform: translateX(-6px) rotate(-1.4deg) scale(1.03);
+  }
+  100% {
+    transform: scale(1.08);
+    filter: brightness(2.2) saturate(0.7);
+  }
+}
+
+/* El texto nunca debe tragarse un toque al sobre. */
 .envelope-hint {
+  pointer-events: none;
   position: absolute;
   left: 0;
   right: 0;
@@ -1616,87 +1796,17 @@ body.card-preview-open .notif-bell-wrap {
 .envelope-hint-top {
   top: calc(1.5rem + env(safe-area-inset-top));
   color: #cfe8d6;
-}
-
-.envelope-drag-track {
-  position: absolute;
-  left: 10%;
-  right: 10%;
-  height: 56px;
-  margin-top: -28px;
-  display: flex;
-  align-items: center;
-  touch-action: none;
-  cursor: grab;
-}
-
-.envelope-drag-line {
-  position: relative;
-  width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: linear-gradient(90deg, #3fae5a, #4fa9e0, #a35fe0, #e0a02f, #3fae5a);
-  background-size: 300% 100%;
-  animation: envelope-line-flow 3s linear infinite;
-  box-shadow: 0 0 12px rgba(79, 169, 224, 0.55);
-}
-
-.envelope-drag-line-fill {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  background: rgba(242, 246, 243, 0.65);
-  transition: width 0.05s linear;
-}
-
-.envelope-drag-handle {
-  position: absolute;
-  top: 50%;
-  width: 34px;
-  height: 34px;
-  margin-left: -17px;
-  border-radius: 999px;
-  background: #f2f6f3;
-  color: #06120a;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1rem;
-  font-weight: 700;
-  transform: translateY(-50%);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
-  pointer-events: none;
-}
-
-.envelope-drag-handle-pulse {
-  animation: envelope-handle-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes envelope-handle-pulse {
-  0%,
-  100% {
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(79, 169, 224, 0.6);
-  }
-  50% {
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), 0 0 0 10px rgba(79, 169, 224, 0);
-  }
-}
-
-@keyframes envelope-line-flow {
-  0% {
-    background-position: 300% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
+  font-size: 1.15rem;
+  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .envelope-pack-img,
-  .envelope-drag-line,
-  .envelope-drag-handle-pulse {
+  .envelope-pack,
+  .envelope-pack-body.is-hit-1,
+  .envelope-pack-body.is-hit-2,
+  .envelope-pack-body.is-opening,
+  .envelope-cracks path,
+  .envelope-dot {
     animation: none;
     transition: none;
   }

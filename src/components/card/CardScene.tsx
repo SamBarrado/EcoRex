@@ -18,7 +18,7 @@ const MAX_VELOCITY_DEG_PER_FRAME = 50;
 const SPRING_STIFFNESS = 0.07;
 const SPRING_DAMPING = 0.22; // underdamped on purpose: a small bounce when it lands
 
-// ---- Swipe up to add to the EcoDex. ----
+// ---- Adding to the EcoDex: swipe the card up, or press the button. ----
 const LIFT_COMMIT_THRESHOLD_PX = 90;
 const LIFT_FLY_AWAY_MS = 360;
 const LIFT_FLY_AWAY_TRANSITION = `transform ${LIFT_FLY_AWAY_MS}ms cubic-bezier(0.2, 0.8, 0.4, 1), opacity ${LIFT_FLY_AWAY_MS}ms ease-in`;
@@ -80,8 +80,8 @@ export interface CardSceneProps {
    * only tilts and levitates there), on in the EcoDex viewer.
    */
   allowSpin?: boolean;
+  /** Gives the card its "add to the EcoDex" button and swipe-up gesture. */
   onCommitUp?: () => void;
-  commitHint?: string;
 }
 
 export function CardScene({
@@ -97,7 +97,6 @@ export function CardScene({
   reveal = "scan",
   allowSpin = true,
   onCommitUp,
-  commitHint,
 }: CardSceneProps) {
   const tier = rarityTierIndex(rarityTier.slug);
   const [covered, setCovered] = useState(reveal === "scan");
@@ -381,6 +380,17 @@ export function CardScene({
     [],
   );
 
+  // The card flies off the top and only then is the parent told.
+  function commit() {
+    const persp = perspRef.current;
+    if (!onCommitUp || !persp) return;
+    setCommitting(true);
+    persp.style.transition = LIFT_FLY_AWAY_TRANSITION;
+    persp.style.transform = "translateY(-1400px)";
+    persp.style.opacity = "0";
+    commitTimerRef.current = setTimeout(onCommitUp, LIFT_FLY_AWAY_MS);
+  }
+
   // ---- gestures (pointer events: the same code path for mouse and touch) ----
   function handlePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     if (committing) return;
@@ -429,11 +439,7 @@ export function CardScene({
 
     const dy = m.lastY - m.startY;
     if (onCommitUp && dy <= -LIFT_COMMIT_THRESHOLD_PX && persp) {
-      setCommitting(true);
-      persp.style.transition = LIFT_FLY_AWAY_TRANSITION;
-      persp.style.transform = "translateY(-1400px)";
-      persp.style.opacity = "0";
-      commitTimerRef.current = setTimeout(onCommitUp, LIFT_FLY_AWAY_MS);
+      commit();
       return;
     }
     if (persp) persp.style.transform = "";
@@ -462,12 +468,6 @@ export function CardScene({
       data-facing={facing}
       data-revealed={covered ? "false" : "true"}
     >
-      {canCommitUp && (
-        <div className="reveal-card-commit-hint" aria-live="polite">
-          <span aria-hidden="true">↑</span>
-          {commitHint ?? "Desliza hacia arriba para añadir al EcoDex"}
-        </div>
-      )}
       <div className="card-stage">
         <div className="card-glow" ref={glowRef} style={{ opacity: GLOW_OPACITY[tier] }} />
         <div className="card-floor" ref={floorRef} />
@@ -503,6 +503,17 @@ export function CardScene({
         </div>
         <div className="card-fx" ref={fxRef} />
       </div>
+      {/* Under the card, where the thumb rests. The slot exists from the start so
+          the card doesn't move when the button shows up. */}
+      {onCommitUp && (
+        <div className="reveal-card-commit">
+          {canCommitUp && (
+            <button type="button" onClick={commit}>
+              Añadir al EcoDex
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

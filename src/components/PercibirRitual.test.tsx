@@ -42,6 +42,7 @@ const discoverResult = {
 // size (see the `stageSize.width > 0` gate), and jsdom's layout engine always
 // reports zero-sized rects, so every element gets a fixed non-zero rect here.
 beforeEach(() => {
+  vi.useFakeTimers();
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
     width: 300,
     height: 600,
@@ -75,8 +76,22 @@ function renderRitual(props: Partial<React.ComponentProps<typeof PercibirRitual>
   );
 }
 
-function openPeek() {
+// Taps closer together than this count as one, so each tap here also moves the clock on.
+function tapPack() {
   fireEvent.click(screen.getByTestId("envelope-pack"));
+  act(() => {
+    vi.advanceTimersByTime(300);
+  });
+}
+
+function tearOpen() {
+  tapPack();
+  tapPack();
+  tapPack();
+}
+
+function litDots() {
+  return document.querySelectorAll(".envelope-dot.is-on").length;
 }
 
 describe("PercibirRitual", () => {
@@ -87,62 +102,115 @@ describe("PercibirRitual", () => {
     expect(screen.getByText(/toca el sobre/i)).toBeInTheDocument();
   });
 
-  it("reveals the drag track and hint once the pack is tapped", () => {
+  it("cracks the pack and asks for another tap after the first one", () => {
     renderRitual();
 
-    openPeek();
+    tapPack();
 
-    expect(screen.getByTestId("envelope-drag-line")).toBeInTheDocument();
-    expect(screen.getByText(/desliza de izquierda a derecha/i)).toBeInTheDocument();
+    expect(litDots()).toBe(1);
+    expect(document.querySelectorAll(".envelope-crack.is-on")).toHaveLength(1);
+    expect(screen.getByText("¡Toca otra vez!")).toBeInTheDocument();
   });
 
-  it("puts the pack back when it is tapped again while brought close", () => {
+  it("does not open or spend anything before the third tap", () => {
     const discoverFn = vi.fn();
     renderRitual({ discoverFn });
-    openPeek();
-    expect(screen.getByTestId("envelope-drag-line")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("envelope-pack"));
+    tapPack();
+    tapPack();
 
-    expect(screen.queryByTestId("envelope-drag-line")).not.toBeInTheDocument();
+    expect(litDots()).toBe(2);
+    expect(screen.getByText("¡Una más!")).toBeInTheDocument();
+    expect(discoverFn).not.toHaveBeenCalled();
+  });
+
+  it("calls discoverFn with the phase on the third tap", () => {
+    const discoverFn = vi.fn().mockReturnValue(new Promise(() => {}));
+    renderRitual({ discoverFn });
+
+    tearOpen();
+
+    expect(discoverFn).toHaveBeenCalledTimes(1);
+    expect(discoverFn).toHaveBeenCalledWith({ phase: "balance" }, expect.anything());
+    expect(screen.getByText("Percibiendo...")).toBeInTheDocument();
+  });
+
+  it("keeps the progress however long the player takes between taps", () => {
+    const discoverFn = vi.fn().mockReturnValue(new Promise(() => {}));
+    renderRitual({ discoverFn });
+
+    tapPack();
+    tapPack();
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    tapPack();
+
+    expect(discoverFn).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts taps that come too close together as one", () => {
+    renderRitual();
+    const pack = screen.getByTestId("envelope-pack");
+
+    fireEvent.click(pack);
+    fireEvent.click(pack);
+    fireEvent.click(pack);
+
+    expect(litDots()).toBe(1);
+  });
+
+  it("does not open a second card if the pack is tapped while opening", () => {
+    const discoverFn = vi.fn().mockReturnValue(new Promise(() => {}));
+    renderRitual({ discoverFn });
+
+    tearOpen();
+    tapPack();
+
+    expect(discoverFn).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts the pack away with its own button, clearing the cracks", () => {
+    const discoverFn = vi.fn();
+    renderRitual({ discoverFn });
+    tapPack();
+    tapPack();
+
+    fireEvent.click(screen.getByRole("button", { name: "Guardar sobre" }));
+
+    expect(litDots()).toBe(0);
+    expect(screen.queryByRole("button", { name: "Guardar sobre" })).not.toBeInTheDocument();
     expect(screen.getByText(/toca el sobre para abrirlo/i)).toBeInTheDocument();
     expect(discoverFn).not.toHaveBeenCalled();
   });
 
-  it("does not call discoverFn when the drag doesn't reach the tear threshold", () => {
-    const discoverFn = vi.fn();
-    renderRitual({ discoverFn });
-    openPeek();
+  it("is a real button that tells screen readers how many taps are left", () => {
+    renderRitual();
+    expect(screen.getByRole("button", { name: "Abrir sobre: toca 3 veces" })).toBeEnabled();
 
-    const track = screen.getByTestId("envelope-drag-line");
-    fireEvent.touchStart(track, { touches: [{ clientX: 0 }] });
-    fireEvent.touchMove(track, { touches: [{ clientX: 100 }] });
-    fireEvent.touchEnd(track);
+    tapPack();
 
-    expect(discoverFn).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Abrir sobre: faltan 2 toques" })).toBeInTheDocument();
+    tapPack();
+    expect(screen.getByRole("button", { name: "Abrir sobre: falta 1 toque" })).toBeInTheDocument();
   });
 
-  it("calls discoverFn with the phase once the drag passes the tear threshold", () => {
-    const discoverFn = vi.fn().mockReturnValue(new Promise(() => {}));
-    renderRitual({ discoverFn });
-    openPeek();
+  it("keeps the pack closed when there is no energy", () => {
+    const discoverFn = vi.fn();
+    renderRitual({ discoverFn, energyResetAt: Date.now() + 60_000 });
 
-    const track = screen.getByTestId("envelope-drag-line");
-    fireEvent.touchStart(track, { touches: [{ clientX: 0 }] });
-    fireEvent.touchMove(track, { touches: [{ clientX: 290 }] });
+    tearOpen();
 
-    expect(discoverFn).toHaveBeenCalledWith({ phase: "balance" }, expect.anything());
+    expect(screen.getByTestId("envelope-pack")).toBeDisabled();
+    expect(litDots()).toBe(0);
+    expect(discoverFn).not.toHaveBeenCalled();
   });
 
   it("reveals the card once discoverFn resolves and the ritual animation finishes", async () => {
     vi.useFakeTimers();
     const discoverFn = vi.fn().mockResolvedValue(discoverResult);
     renderRitual({ discoverFn });
-    openPeek();
-
-    const track = screen.getByTestId("envelope-drag-line");
-    fireEvent.touchStart(track, { touches: [{ clientX: 0 }] });
-    fireEvent.touchMove(track, { touches: [{ clientX: 290 }] });
+    tearOpen();
 
     await act(async () => {
       await vi.runAllTimersAsync();
@@ -158,11 +226,7 @@ describe("PercibirRitual", () => {
     vi.useFakeTimers();
     const discoverFn = vi.fn().mockResolvedValue({ ...discoverResult, phase });
     renderRitual({ discoverFn });
-    openPeek();
-
-    const track = screen.getByTestId("envelope-drag-line");
-    fireEvent.touchStart(track, { touches: [{ clientX: 0 }] });
-    fireEvent.touchMove(track, { touches: [{ clientX: 290 }] });
+    tearOpen();
 
     // The title only lives for a moment after the reveal: step instead of draining every timer.
     await act(async () => {
@@ -188,10 +252,7 @@ describe("PercibirRitual", () => {
       </MemoryRouter>
     );
     expect(document.querySelector(".atm-hit")).toBeNull();
-    openPeek();
-    const track = screen.getByTestId("envelope-drag-line");
-    fireEvent.touchStart(track, { touches: [{ clientX: 0 }] });
-    fireEvent.touchMove(track, { touches: [{ clientX: 290 }] });
+    tearOpen();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3000);
     });
@@ -208,11 +269,7 @@ describe("PercibirRitual", () => {
       xp: { xpGained: 0, totalXp: 100, level: 2, leveledUp: false },
     });
     renderRitual({ discoverFn });
-    openPeek();
-
-    const track = screen.getByTestId("envelope-drag-line");
-    fireEvent.touchStart(track, { touches: [{ clientX: 0 }] });
-    fireEvent.touchMove(track, { touches: [{ clientX: 290 }] });
+    tearOpen();
 
     await act(async () => {
       await vi.runAllTimersAsync();
@@ -225,11 +282,7 @@ describe("PercibirRitual", () => {
     vi.useFakeTimers();
     const discoverFn = vi.fn().mockRejectedValue(new ApiError(500, "boom"));
     renderRitual({ discoverFn });
-    openPeek();
-
-    const track = screen.getByTestId("envelope-drag-line");
-    fireEvent.touchStart(track, { touches: [{ clientX: 0 }] });
-    fireEvent.touchMove(track, { touches: [{ clientX: 290 }] });
+    tearOpen();
 
     await act(async () => {
       await vi.runAllTimersAsync();
@@ -244,11 +297,7 @@ describe("PercibirRitual", () => {
     vi.useFakeTimers();
     const discoverFn = vi.fn().mockResolvedValue({ ...discoverResult, isNewSlot: false });
     renderRitual({ discoverFn });
-    openPeek();
-
-    const track = screen.getByTestId("envelope-drag-line");
-    fireEvent.touchStart(track, { touches: [{ clientX: 0 }] });
-    fireEvent.touchMove(track, { touches: [{ clientX: 290 }] });
+    tearOpen();
 
     await act(async () => {
       await vi.runAllTimersAsync();
@@ -260,7 +309,7 @@ describe("PercibirRitual", () => {
       await vi.advanceTimersByTimeAsync(3000);
     });
 
-    expect(screen.getByText(/desliza hacia arriba/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Añadir al EcoDex" })).toBeInTheDocument();
 
     const cardPerspective = screen.getByTestId("card-perspective");
     fireEvent.pointerDown(cardPerspective, { clientX: 0, clientY: 0, pointerId: 1, pointerType: "touch" });
@@ -272,7 +321,7 @@ describe("PercibirRitual", () => {
     });
 
     expect(screen.getByTestId("envelope-pack")).toBeInTheDocument();
-    expect(screen.queryByTestId("envelope-drag-line")).not.toBeInTheDocument();
+    expect(litDots()).toBe(0);
   });
 
   it("defers the level-up screen until the reveal is dismissed via swipe-up (duplicate)", async () => {
@@ -283,11 +332,7 @@ describe("PercibirRitual", () => {
       xp: { xpGained: 10, totalXp: 100, previousLevel: 1, level: 2, leveledUp: true },
     });
     renderRitual({ discoverFn });
-    openPeek();
-
-    const track = screen.getByTestId("envelope-drag-line");
-    fireEvent.touchStart(track, { touches: [{ clientX: 0 }] });
-    fireEvent.touchMove(track, { touches: [{ clientX: 290 }] });
+    tearOpen();
 
     await act(async () => {
       await vi.runAllTimersAsync();
@@ -330,11 +375,7 @@ describe("PercibirRitual", () => {
       xp: { xpGained: 60, totalXp: 100, previousLevel: 1, level: 2, leveledUp: true },
     });
     renderRitual({ discoverFn });
-    openPeek();
-
-    const track = screen.getByTestId("envelope-drag-line");
-    fireEvent.touchStart(track, { touches: [{ clientX: 0 }] });
-    fireEvent.touchMove(track, { touches: [{ clientX: 290 }] });
+    tearOpen();
 
     await act(async () => {
       await vi.runAllTimersAsync();
@@ -368,10 +409,7 @@ describe("PercibirRitual", () => {
     const check = vi.fn().mockResolvedValue(null);
     vi.spyOn(onboardingContext, "useOnboarding").mockReturnValue({ check, paid: 0 });
     renderRitual({ discoverFn: vi.fn().mockResolvedValue(result) });
-    openPeek();
-    const track = screen.getByTestId("envelope-drag-line");
-    fireEvent.touchStart(track, { touches: [{ clientX: 0 }] });
-    fireEvent.touchMove(track, { touches: [{ clientX: 290 }] });
+    tearOpen();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
