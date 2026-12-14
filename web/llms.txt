@@ -1,0 +1,54 @@
+# Ecorex
+
+> Ecorex es un juego de cartas coleccionables gratuito, en español, que se juega en el navegador del móvil, la tablet o el ordenador. Cada dinosaurio es el cuerpo que ha tomado una emoción primordial atrapada desde la extinción de hace 66 millones de años: el jugador "percibe" dinosaurios, descubre qué emoción llevan dentro y los colecciona en tres fases.
+
+Datos básicos:
+
+- Qué es: juego de cartas coleccionables con dinosaurios que son emociones (los "Fractae").
+- Plataforma: navegador web; se puede instalar como app desde «Añadir a la pantalla de inicio», sin tiendas de aplicaciones.
+- Precio: gratis, sin compras dentro del juego ni anuncios, sin cookies de seguimiento.
+- Público: a quien le gusten los dinosaurios y las cartas coleccionables, desde los 5 años. La cuenta es del propio jugador.
+- Idioma: solo español.
+- Acceso: correo y contraseña, o cuenta de Google. La colección y el nivel se guardan en la cuenta.
+- Proyecto independiente.
+
+## Enlaces principales
+
+- [Web de presentación](https://ecorex-web.pages.dev/): qué es Ecorex, la historia, las tres fases, cómo se juega y preguntas frecuentes.
+- [Jugar](https://ecorex-project.pages.dev): el juego en el navegador.
+- [Política de privacidad](https://ecorex-project.pages.dev/privacidad): qué datos guarda el juego y cómo pedir que se borren.
+
+## Secciones de la web
+
+- [Qué es](https://ecorex-web.pages.dev/#que-es): resumen del juego, público, plataforma, precio e idioma.
+- [El tráiler](https://ecorex-web.pages.dev/#trailer): vídeo de menos de 40 segundos con sonido.
+- [La Fractura](https://ecorex-web.pages.dev/#lore): la historia. Hace 66 millones de años el impacto que extinguió a los dinosaurios provocó la mayor descarga de emoción del planeta; esa emoción quedó atrapada en fragmentos (los Fractae) que ahora despiertan y toman el cuerpo de un dinosaurio.
+- [Las tres fases](https://ecorex-web.pages.dev/#fases): cada especie existe en tres fases: Balance, Exceso y Eco.
+- [Cómo se juega](https://ecorex-web.pages.dev/#como-se-juega): percibir, descubrir, coleccionar, fusionar y subir de nivel.
+- [Preguntas frecuentes](https://ecorex-web.pages.dev/#preguntas): instalación, energía, cuenta, número de dinosaurios, seguridad infantil e idiomas.
+
+## Cómo funciona el juego
+
+- Percibir: abrir un sobre gasta 1 de energía. Se empieza con 3 y se recupera 1 cada 4 horas; el máximo sube con el nivel (+1 en el nivel 5 y +1 en el nivel 30).
+- Descubrir: cada carta muestra el dinosaurio, el Fractae que lleva dentro, su fase y su rareza. La rareza se sortea en cada captura.
+- Coleccionar: el EcoDex es el álbum que registra cada especie y fase descubiertas.
+- Fusionar: cinco cartas Balance de la misma especie se funden en el Altar de Fusión y dan su carta Exceso. Fusionar no gasta energía.
+- Subir de nivel: solo da experiencia lo nuevo (una especie o fase que no se tenía, una fusión, una especie completa). Hay tres misiones diarias y un bonus por cumplir las tres. El nivel máximo es el 50.
+- Contenido actual: seis especies de dinosaurio, cada una con sus tres fases; el bestiario crecerá por oleadas.
+
+## Las ocho emociones (Fractae)
+
+Cuatro oposiciones, cada una con nombre en latín. Seis ya tienen dinosaurio; Alegría y Confianza todavía no.
+
+- Alegría (Lumen): un júbilo tan grande que desborda. Aún sin dinosaurio.
+- Tristeza (Tristitia): un duelo que no se quiere soltar.
+- Furia (Ira): una rabia que lo quema todo.
+- Miedo (Pavor): el pánico que paraliza antes del peligro.
+- Confianza (Fides): una convicción que no se mueve. Aún sin dinosaurio.
+- Asco (Fastidium): un rechazo que corroe por dentro.
+- Sorpresa (Stupor): un asombro que congela el instante.
+- Curiosidad (Spes): unas ganas de saber que no se apagan.
+
+## Optional
+
+- [Mapa del sitio](https://ecorex-web.pages.dev/sitemap.xml)
