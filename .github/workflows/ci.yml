@@ -41,6 +41,9 @@ jobs:
         run: npm run build
       - name: Build Admin
         run: npm run admin:build
+      - name: Build the landing page
+        run: npm run build
+        working-directory: web
       - name: Test app, Admin and worker
         run: npm test
 

@@ -1,0 +1,7 @@
+{
+  // Public landing page: its own Pages project, no bindings. This file must
+  // exist: without it wrangler picks up the app's ../wrangler.jsonc.
+  "name": "ecorex-web",
+  "pages_build_output_dir": "dist",
+  "compatibility_date": "2026-07-04"
+}

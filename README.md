@@ -225,6 +225,7 @@ EcoRex/
 │   ├── api/                     # auth, discover, collection, fuse, energy, missions, notifications, push, profile, species
 │   └── lib/                     # xp, energy, missions, discovery, rate limit
 ├── admin/                       # Ecorex Admin: private console, its own Pages project (own build, Functions and wrangler config) — see docs/ECOREX_ADMIN_ARCHITECTURE.md
+├── web/                         # Public landing page (static), its own Pages project `ecorex-web`, deployed by hand
 ├── workers/push-cron/           # Standalone Worker with a Cron Trigger (energy Web Push)
 ├── migrations/                  # Numbered D1 migrations (0001_baseline = production snapshot): the database's source of truth
 ├── scripts/                     # DB seed data (seed.sql)

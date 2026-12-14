@@ -16,3 +16,6 @@ dist/
 especies_design/
 reference-anatomy/
 referencias-ui/
+
+# Imágenes de terceros usadas como guía de estilo: solo uso interno
+design/direccion-artistica/referencias/
